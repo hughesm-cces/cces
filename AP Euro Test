@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AP Euro QuizBot – Absolutism & Constitutionalism</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2e; --ink:#e9f1ff; --muted:#9fb3d1; --accent:#7aa2ff; --good:#43d17a; --bad:#ff6b6b; --warn:#ffd166;
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Segoe UI,Roboto,Helvetica,Arial}
+  .wrap{max-width:980px;margin:0 auto;padding:18px}
+  .header{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+  .badge{font-weight:700;letter-spacing:.5px;background:linear-gradient(90deg,#2b3b66,#1a2646);padding:8px 12px;border-radius:14px;border:1px solid #2b3b66}
+  .card{background:var(--panel);border:1px solid #1d2947;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .chat{height:520px;display:flex;flex-direction:column}
+  .log{flex:1;overflow:auto;padding:16px}
+  .msg{max-width:85%;padding:10px 12px;border-radius:12px;margin:8px 0;white-space:pre-wrap}
+  .bot{background:#0e1933;border:1px solid #22325a}
+  .user{background:#10233d;border:1px solid #26446f;margin-left:auto}
+  .controls{display:flex;gap:8px;padding:12px;border-top:1px solid #1d2947}
+  input[type="text"],select{background:#091226;color:var(--ink);border:1px solid #1d2947;border-radius:10px;padding:10px 12px;width:100%}
+  button{background:var(--accent);border:none;color:#071020;font-weight:700;padding:10px 14px;border-radius:10px;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid #2a3a63;color:var(--ink)}
+  .side{padding:14px}
+  .section{border-top:1px solid #1d2947;padding-top:12px;margin-top:12px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .kpi{background:#0e1933;border:1px solid #22325a;border-radius:12px;padding:10px;text-align:center}
+  .kpi b{display:block;font-size:20px;margin-top:6px}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block;padding:4px 8px;border:1px solid #2a3a63;border-radius:999px;margin:2px 4px;color:var(--muted);font-size:12px}
+  .hint{font-size:13px;color:var(--muted)}
+  .tag{display:inline-block;background:#0e1933;border:1px solid #22325a;border-radius:8px;padding:4px 8px;margin:2px 4px}
+  .correct{color:var(--good)} .incorrect{color:var(--bad)} .needs{color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="badge">AP Euro QuizBot • Absolutism & Constitutionalism (1648–1715)</div>
+  </div>
+
+  <div class="grid">
+    <div class="card chat">
+      <div id="log" class="log"></div>
+      <div class="controls">
+        <select id="mode">
+          <option value="mcq">MCQ</option>
+          <option value="short">Short Answer</option>
+          <option value="flash">Flashcards</option>
+        </select>
+        <select id="topic">
+          <option value="any">Any topic</option>
+          <option value="france">France: Richelieu, Louis XIV, Colbert, Fronde</option>
+          <option value="england">England: Civil War, Cromwell, Glorious Revolution</option>
+          <option value="prussia">Prussia: Great Elector, Soldier King</option>
+          <option value="russia">Russia: Peter the Great</option>
+          <option value="enlightened">Enlightened Absolutists</option>
+          <option value="economy">Balance of Power, Commercial/Agricultural shifts</option>
+        </select>
+        <select id="count">
+          <option>3</option><option selected>5</option><option>8</option><option>10</option>
+        </select>
+        <button id="start">Start</button>
+        <button id="export" class="ghost" title="Download a CSV of results">Export</button>
+      </div>
+    </div>
+
+    <div class="card side">
+      <div><b>How it works</b></div>
+      <div class="hint">Pick a mode + topic + number, press <b>Start</b>. QuizBot asks one at a time and waits for your reply in the chat. It scores, explains, and adapts difficulty.</div>
+
+      <div class="section"><b>Skills tracked</b>
+        <div class="pill">Factual recall</div><div class="pill">Cause/Effect</div><div class="pill">Comparison</div><div class="pill">Significance</div>
+      </div>
+
+      <div class="section"><b>Progress</b>
+        <div class="kpis">
+          <div class="kpi">Correct<b id="kOK">0</b></div>
+          <div class="kpi">Incorrect<b id="kNO">0</b></div>
+          <div class="kpi">Needs Review<b id="kNR">0</b></div>
+        </div>
+        <div class="hint">Every 5 Qs, QuizBot posts a mini-report.</div>
+      </div>
+
+      <div class="section"><b>Topics included</b>
+        <div class="tag">Divine right</div><div class="tag">Intendants</div><div class="tag">Versailles</div><div class="tag">Fronde</div>
+        <div class="tag">Mercantilism</div><div class="tag">Eng. Civil War</div><div class="tag">Bill of Rights</div><div class="tag">Gentry</div>
+        <div class="tag">Great Elector</div><div class="tag">Soldier King</div><div class="tag">Peter the Great</div><div class="tag">Enlightened Absolutists</div>
+        <div class="tag">Balance of power</div><div class="tag">Agricultural/Commercial shifts</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/*** ---------- QUESTION BANK (edit/extend freely) ---------- ***/
+const BANK = {
+  mcq: [
+    {
+      id:"mcq-richelieu-intendants",
+      topic:"france",
+      q:"Cardinal Richelieu strengthened French royal power chiefly by expanding the role of ____ in the provinces.",
+      choices:["Parlements","Intendants","Guilds","Bishops"],
+      correct:1,
+      whyCorrect:"Intendants were crown-appointed officials who enforced royal policy, recruited for the army, supervised taxes, and checked local nobles.",
+      whyWrong:["Parlements often resisted taxes and edicts.","✔","Guilds regulated trades, not provincial governance.","Bishops mattered for religion, not state administration."]
+    },
+    {
+      id:"mcq-fronde",
+      topic:"france",
+      q:"The Fronde (1648–1653) pushed Louis XIV toward which long-term strategy?",
+      choices:["Reviving the Estates General","Relocating court to Versailles to domesticate nobles","Expanding toleration for Huguenots","Sharing power with robe and sword nobles"],
+      correct:1,
+      whyCorrect:"Trauma from elite and urban revolts led Louis to control nobles through court ritual and patronage at Versailles.",
+      whyWrong:["He avoided summoning the Estates General.","✔","He later revoked the Edict of Nantes (1685).","He excluded great nobles from councils."]
+    },
+    {
+      id:"mcq-colbert",
+      topic:"france",
+      q:"Jean-Baptiste Colbert’s program is best described as:",
+      choices:["Laissez-faire capitalism","Mercantilism to make France self-sufficient","Agrarian socialism","Free-trade imperialism"],
+      correct:1,
+      whyCorrect:"Colbert promoted state regulation, guilds/quality control, tariffs, a merchant marine, and colonies to keep bullion in France.",
+      whyWrong:["He favored state direction, not laissez-faire.","✔","No socialist land reform agenda.","He raised, not removed, many foreign tariffs."]
+    },
+    {
+      id:"mcq-eng-civil-war",
+      topic:"england",
+      q:"A key trigger of the English Civil War (1642) was Charles I’s attempt to:",
+      choices:["Empower the House of Commons","Raise revenue without Parliament","Establish universal male suffrage","Abolish the Church of England"],
+      correct:1,
+      whyCorrect:"War costs and personal rule pressured Charles to seek funds; Parliament resisted, leading to open conflict and his execution.",
+      whyWrong:["He tried to bypass Commons, not empower it.","✔","No such suffrage aim.","He was not abolishing the national church."]
+    },
+    {
+      id:"mcq-glorious",
+      topic:"england",
+      q:"The Glorious Revolution (1688–1689) established which political outcome?",
+      choices:["Absolute monarchy under William and Mary","A republican commonwealth","A constitutional monarchy limited by a Bill of Rights","Union with the Dutch Republic"],
+      correct:2,
+      whyCorrect:"The 1689 Bill of Rights limited royal power, protected parliamentary privilege, and required parliamentary consent for taxation.",
+      whyWrong:["It limited, not expanded, royal absolutism.","England remained a monarchy, not a republic.","✔","No political union was created."]
+    },
+    {
+      id:"mcq-gentry",
+      topic:"england",
+      q:"In 17th-century England, the gentry are best defined as:",
+      choices:["Hereditary nobles of the House of Lords","Self-made commercial/landed elites seeking political power","Urban artisans with guild charters","Royal officials appointed for life"],
+      correct:1,
+      whyCorrect:"They were wealthy entrepreneurs/landowners who pressed for representation and fiscal control via Parliament.",
+      whyWrong:["That’s the old nobility.","✔","Artisans are a different group.","That describes appointed bureaucrats."]
+    },
+    {
+      id:"mcq-great-elector",
+      topic:"prussia",
+      q:"Frederick William (the Great Elector) built Prussian power primarily by:",
+      choices:["Abolishing noble privilege and serfdom","Striking a deal with Junkers for taxes/soldiers in return for control over serfs","Creating a republican assembly","Disbanding the standing army"],
+      correct:1,
+      whyCorrect:"The Recess traded Junker estate control for steady revenue and troops, enabling a strong army and centralized state.",
+      whyWrong:["He preserved Junker dominance over serfs.","✔","He consolidated, not democratized, power.","He expanded a permanent army."]
+    },
+    {
+      id:"mcq-soldier-king",
+      topic:"prussia",
+      q:"Frederick William I, the “Soldier King,” is best known for:",
+      choices:["Lavish cultural spending and baroque palaces","Turning Prussia into a disciplined military-bureaucratic state","Eliminating merit in officer promotion","Launching constant major wars"],
+      correct:1,
+      whyCorrect:"He lived simply, tied society to the army, promoted discipline and merit, and built a large, efficient force.",
+      whyWrong:["He cut court luxury.","✔","He emphasized merit.","He actually avoided wasting his army in needless wars."]
+    },
+    {
+      id:"mcq-peter",
+      topic:"russia",
+      q:"Peter the Great’s goal in founding St. Petersburg was to:",
+      choices:["Create a religious refuge for Old Believers","Open a “window to the West” on the Baltic and symbolize modernization","End serfdom","Isolate the boyars from court"],
+      correct:1,
+      whyCorrect:"After victories over Sweden, Peter built a western-style capital to anchor trade, navy, and reform.",
+      whyWrong:["He repressed, not privileged, dissenters.","✔","Serfdom persisted and expanded.","He forced boyars into state service at court."]
+    },
+    {
+      id:"mcq-enlightened",
+      topic:"enlightened",
+      q:"Which pairing best captures the tension in enlightened absolutism?",
+      choices:[
+        "Frederick the Great’s toleration vs. retention of serfdom",
+        "Louis XIV’s divine right vs. Parliament’s supremacy",
+        "Richelieu’s raison d’état vs. Dutch commercial oligarchy",
+        "Peter the Great’s westernization vs. naval neglect"
+      ],
+      correct:0,
+      whyCorrect:"Reform from above (law, education, toleration) coexisted with preserved hierarchies like serfdom.",
+      whyWrong:["✔","That’s England vs. France, not enlightened absolutism.","Mixed concepts, wrong frame.","Peter built a navy; no neglect."]
+    }
+  ],
+  short: [
+    {
+      id:"sa-louis-centralize",
+      topic:"france",
+      prompt:"Give two ways Louis XIV centralized power.",
+      keys:[["intendants","councils","personal rule"],["versailles","nobles","estates general","no estates"]],
+      model:"He ruled through councils and intendants and drew nobles into court life at Versailles, avoiding the Estates General."
+    },
+    {
+      id:"sa-ecw",
+      topic:"england",
+      prompt:"State one cause and one outcome of the English Civil War.",
+      keys:[["tax","ship money","parliament","personal rule"],["execution","cromwell","commonwealth","limits on crown"]],
+      model:"Cause: Charles I’s taxation/personal rule against Parliament; Outcome: his execution and a republican interlude under Cromwell."
+    },
+    {
+      id:"sa-junkers",
+      topic:"prussia",
+      prompt:"Who were the Junkers and what role did they play in Prussia?",
+      keys:[["nobles","aristocracy"],["army","officers","serfs","deal","recess"]],
+      model:"Prussian nobles who controlled estates/serfs; the ruler bargained for taxes and troops, turning them into army/state elites."
+    },
+    {
+      id:"sa-peter-reform",
+      topic:"russia",
+      prompt:"Name one westernizing reform of Peter the Great and one social consequence.",
+      keys:[["army","navy","alphabet","schools","table of ranks","dress","beards"],["service","boyars","serfdom","labor","forced"]],
+      model:"He built a western-style army/navy and schools; nobles had to serve the state and serf obligations deepened for labor projects."
+    }
+  ],
+  flash: [
+    {topic:"france", front:"Divine right of kings", back:"Theory that monarchs derive authority from God and answer only to Him."},
+    {topic:"france", front:"Intendants", back:"Crown officials enforcing royal policy, recruiting soldiers, supervising taxes in provinces."},
+    {topic:"england", front:"English Bill of Rights (1689)", back:"Limited the crown, affirmed parliamentary consent for taxes and rights like free speech in Parliament."},
+    {topic:"prussia", front:"Great Elector’s ‘Recess’", back:"Bargain granting Junkers estate control over serfs in exchange for revenue and troops."},
+    {topic:"prussia", front:"“Soldier King” hallmark", back:"Prussia as a disciplined military-bureaucratic state; simple court; merit in officer corps."},
+    {topic:"russia", front:"St. Petersburg (purpose)", back:"A ‘window to the West’; symbol and base for navy, trade, and reform."},
+    {topic:"enlightened", front:"Enlightened absolutism tension", back:"Top-down reforms coexisting with preserved hierarchies (e.g., serfdom)."}
+  ]
+};
+
+/*** ---------- STATE ---------- ***/
+let state = { queue:[], mode:"mcq", topic:"any", total:0, asked:0, ok:0, no:0, nr:0, current:null, history:[] };
+
+const $ = sel => document.querySelector(sel);
+const log = $("#log");
+
+function post(text, who="bot"){
+  const div=document.createElement("div");
+  div.className=`msg ${who}`;
+  div.textContent=text;
+  log.appendChild(div); log.scrollTop=log.scrollHeight;
+}
+function postHTML(html, who="bot"){
+  const div=document.createElement("div");
+  div.className=`msg ${who}`; div.innerHTML=html;
+  log.appendChild(div); log.scrollTop=log.scrollHeight;
+}
+function reset(){
+  log.innerHTML="";
+  state = {...state, queue:[], total:0, asked:0, ok:0, no:0, nr:0, current:null, history:[]};
+  updateKpis();
+}
+
+function sampleTopic(arr, topic){
+  const pool = (topic==="any")? arr : arr.filter(q=>q.topic===topic);
+  return pool;
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+
+function start(){
+  reset();
+  state.mode = $("#mode").value;
+  state.topic= $("#topic").value;
+  const count = parseInt($("#count").value,10);
+
+  // Build queue
+  let pool = [];
+  if(state.mode==="mcq"){ pool = sampleTopic(BANK.mcq,state.topic); }
+  if(state.mode==="short"){ pool = sampleTopic(BANK.short,state.topic); }
+  if(state.mode==="flash"){ pool = sampleTopic(BANK.flash,state.topic); }
+  if(pool.length===0){ post("No questions for that topic yet—try Any topic or another mode."); return; }
+
+  state.queue = shuffle([...pool]).slice(0, count);
+  state.total = state.queue.length;
+
+  post(`Mode: ${state.mode.toUpperCase()} • Topic: ${$("#topic").selectedOptions[0].text} • ${state.total} question(s).`);
+  next();
+}
+
+function next(){
+  if(state.queue.length===0){ finish(); return; }
+  state.current = state.queue.shift();
+  state.asked++;
+
+  if(state.mode==="mcq"){
+    const q = state.current;
+    const opts = q.choices.map((c,i)=>`<div><label><input type="radio" name="opt" value="${i}"> ${String.fromCharCode(65+i)}. ${c}</label></div>`).join("");
+    postHTML(`<b>Q${state.asked}.</b> ${q.q}\n\n${opts}\n\n<button onclick="submitMCQ()">Submit</button>`);
+  }
+  if(state.mode==="short"){
+    postHTML(`<b>Q${state.asked}.</b> ${state.current.prompt}\n\n<input id="sa" type="text" placeholder="Type your 2–3 sentence answer…"/>\n<button onclick="submitShort()">Submit</button>`);
+  }
+  if(state.mode==="flash"){
+    postHTML(`<b>Card ${state.asked}.</b> ${state.current.front}\n\n<button onclick="revealFlash()">Reveal</button>`);
+  }
+}
+
+function submitMCQ(){
+  const q = state.current;
+  const sel = [...document.querySelectorAll('input[name="opt"]')].find(x=>x.checked);
+  if(!sel){ post("Pick an option first!", "bot"); return; }
+  const choice = parseInt(sel.value,10);
+  const correct = (choice===q.correct);
+  if(correct){
+    state.ok++; postHTML(`<span class="correct">Correct.</span> ${q.whyCorrect}`);
+  } else {
+    state.no++; 
+    let why = q.choices.map((c,i)=>`${String.fromCharCode(65+i)}: ${i===q.correct?"✅ "+c+" — "+q.whyCorrect:"✖ "+c+" — "+q.whyWrong[i]}`).join("\n");
+    postHTML(`<span class="incorrect">Incorrect.</span> The answer is <b>${String.fromCharCode(65+q.correct)}</b>.\n\n${why}`);
+    state.nr++;
+  }
+  state.history.push({id:q.id,mode:"mcq",correct,ts:Date.now()});
+  recapMaybe(); updateKpis(); next();
+}
+
+function submitShort(){
+  const q = state.current;
+  const val = $("#sa").value.trim().toLowerCase();
+  if(!val){ post("Type something first!", "bot"); return; }
+  const hits = q.keys.map(group => group.some(k=>val.includes(k)));
+  let score = hits.filter(Boolean).length>=2 ? 2 : (hits.filter(Boolean).length===1?1:0);
+  if(score===2){ state.ok++; postHTML(`<span class="correct">Score 2/2.</span> Nice! Model: ${q.model}`); }
+  if(score===1){ state.no++; state.nr++; postHTML(`<span class="needs">Score 1/2.</span> Partial. Add a missing idea. Model: ${q.model}`); }
+  if(score===0){ state.no++; state.nr++; postHTML(`<span class="incorrect">Score 0/2.</span> Off target. Model: ${q.model}`); }
+  state.history.push({id:q.id,mode:"short",score,ts:Date.now(),text:val});
+  recapMaybe(); updateKpis(); next();
+}
+
+function revealFlash(){
+  const q = state.current;
+  postHTML(`<b>Answer:</b> ${q.back}\n\n<span class="hint">Press Start to continue or change mode.</span>`);
+  state.history.push({id:q.id,mode:"flash",ts:Date.now()});
+  updateKpis(); next();
+}
+
+function recapMaybe(){
+  if(state.asked>0 && state.asked%5===0){
+    postHTML(`Mini-report: <span class="correct">✅ ${state.ok}</span> • <span class="incorrect">❌ ${state.no}</span> • <span class="needs">⭐ ${state.nr}</span>\nFocus next: terms you missed + 1 comparison prompt.`);
+  }
+}
+
+function updateKpis(){
+  $("#kOK").textContent = state.ok;
+  $("#kNO").textContent = state.no;
+  $("#kNR").textContent = state.nr;
+}
+
+function finish(){
+  postHTML(`Done! <b>${state.ok}/${state.total}</b> correct. ⭐ Need review: ${state.nr}. 
+Study plan:
+• Revisit missed terms in flashcards.
+• Do 5 MCQ on same topic, then 2 short answers for synthesis.
+• Explain one connection (e.g., Fronde → Versailles) out loud.`);
+}
+
+$("#start").addEventListener("click", start);
+
+$("#export").addEventListener("click", ()=>{
+  const rows=[["id","mode","outcome/score","timestamp"]];
+  state.history.forEach(r=>{
+    rows.push([r.id,r.mode, r.correct===undefined ? (r.score??"") : (r.correct?"correct":"incorrect"), new Date(r.ts).toISOString()]);
+  });
+  const csv = rows.map(r=>r.map(x=>String(x).replaceAll('"','""')).map(x=>`"${x}"`).join(",")).join("\n");
+  const blob = new Blob([csv], {type:"text/csv"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ap-euro-quizbot-results.csv";
+  a.click();
+});
+</script>
+</body>
+</html>
